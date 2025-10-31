@@ -130,7 +130,15 @@ public class Patient extends Thread {
 	 * movement is animated by the GUI and the index is increased by one.
 	 */
 	private void advanceProtocol() {
-		// TODO
+		//miramos a dónde tiene q ir q es trans
+		Transfer trans = protocol.get(indexProtocol+1);
+		//animamos el cambio de sitio
+		EmergencyRoomGUI.getInstance().animateTransfer(this, trans);
+		//cambiamos la ubicación del paciente
+		this.location = trans.getTo();
+		//avanzamos 1 en el protocol
+		indexProtocol++;
+
 	}
 
 	/**
@@ -139,7 +147,12 @@ public class Patient extends Thread {
 	 * Area.
 	 */
 	private void attendedAtLocation() {
-		// TODO
+		int t = this.location.getTime();
+		try {
+			sleep(t);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
 	}
 
 	/**
@@ -149,7 +162,17 @@ public class Patient extends Thread {
 	 */
 	@Override
 	public void run() {
-		// TODO
+		while(true) {
+			attendedAtLocation();
+			if(indexProtocol >= protocol.size()) {
+				break;
+			}
+			advanceProtocol();
+		}
+		EmergencyRoomGUI.getInstance().removePatient(this);
+		System.out.println("Paciente: "+ this.number + "dado de alta");
+		
+		
 	}
 
 }

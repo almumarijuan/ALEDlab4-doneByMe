@@ -31,7 +31,10 @@ public class FASTASearchCallable implements Callable<List<Integer>> {
 	 * @param pattern The pattern to be found.
 	 */
 	public FASTASearchCallable(FASTAReaderThreads reader, int lo, int hi, byte[] pattern) {
-		// TODO
+		this.reader=reader;
+		this.hi=hi;
+		this.lo=lo;
+		this.pattern=pattern;
 	}
 
 	/**
@@ -44,8 +47,18 @@ public class FASTASearchCallable implements Callable<List<Integer>> {
 	 */
 	@Override
 	public List<Integer> call() throws Exception {
-		// TODO
-		return null;
+		List<Integer> lista = new ArrayList<Integer>();
+		byte[] content = reader.content;
+		//el último índice hasta el que puede ir es el de hi -patternlength
+		int hi = Math.min(this.hi, reader.getValidBytes());
+		int ultimoIndice = hi-pattern.length;
+		
+		for(int i =lo; i<ultimoIndice; i++ ) {
+			if(compare(pattern,i)) {
+				lista.add(i);
+			}
+		}
+		return lista;
 	}
 
 	/*

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -115,12 +116,57 @@ public class FASTAReaderThreads {
 	 *         pattern in the data.
 	 */
 	public List<Integer> search(byte[] pattern) {
-		// TODO
-		return null;
+		//cogemos los cores del ordenador y hacemos un executor con esos cores
+		int cores = Runtime.getRuntime().availableProcessors();
+		ExecutorService executor = Executors.newFixedThreadPool(cores);
+		System.out.println("Cores: "+ cores);
+		//cuántos segmentos del genoma vamos a hacer 
+		System.out.println("El contenido mide: "+ content.length + " y validBytes son: "+ validBytes);
+		int tamanoBase = validBytes / cores;
+		System.out.println("El tamaño base de los segmentos es: "+ tamanoBase);
+		int resto = validBytes % cores; //por definición del módulo siempre cumple:0 <= resto < cores
+		int start=0;
+		int length;
+		List<Future<List<Integer>>> futures = new ArrayList<Future<List<Integer>>>();
+		
+		//repartimos entre cores 
+		//hay que solapar los trozos la longitud del patron para no cortarlo 
+		for(int i =0; i< cores; i++) {
+			
+			length = tamanoBase + (i < resto ? 1 : 0);  // sumamos 1 elemento a todos los cores menos al último para repartir bien
+
+		    int lo = start;
+		    int hi = lo + length;
+	        //ampliar 'hi' en (patter.legth - 1) para todos los NO últimos
+		    //así no perdemos patrones que cruzan frontera
+		    if (i < cores - 1) {
+		       hi = Math.min(validBytes, hi + (pattern.length - 1));
+		    } else {
+		       hi = Math.min(validBytes, hi);
+		    }
+			
+			FASTASearchCallable callable = new FASTASearchCallable(this,lo,hi,pattern);
+			futures.add(executor.submit(callable));
+			start += length;
+		
+		}
+		
+		List<Integer> lista = new ArrayList<Integer>();
+		for(Future f : futures) {
+			try {
+				lista.addAll((List<Integer>) f.get());
+			} catch (InterruptedException | ExecutionException e) {
+				e.printStackTrace();
+			}
+		}
+		executor.shutdown();
+		
+		return lista;
 	}
 
 	public static void main(String[] args) {
 		long t1 = System.nanoTime();
+		System.out.println("Se está ejecutando el main");
 		FASTAReaderThreads reader = new FASTAReaderThreads(args[0]);
 		if (args.length == 1)
 			return;
